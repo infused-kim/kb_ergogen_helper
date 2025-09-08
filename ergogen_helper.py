@@ -72,9 +72,11 @@ def filter_locked_traces(traces):
     return (removed_count, filtered_traces)
 
 
-def copy_traces(src_pcb, dst_pcb, unlocked_only=False):
+def copy_traces(src_pcb, dst_pcb, unlocked_only=False, x=0.0, y=0.0):
     traces = get_traces(src_pcb)
     traces_total = len(traces)
+    if x or y:
+        src_pcb.Move(pcbnew.VECTOR2I_MM(x, y))
 
     if unlocked_only is True:
         locked_num, traces = filter_locked_traces(traces)
@@ -127,8 +129,10 @@ def cmd_copy_traces(args):
     try:
         src_pcb = pcbnew.LoadBoard(args.src_pcb_path)
         dst_pcb = pcbnew.LoadBoard(args.dst_pcb_path)
+        x_offset = float(args.x)
+        y_offset = float(args.y)
 
-        copy_traces(src_pcb, dst_pcb, args.unlocked_only)
+        copy_traces(src_pcb, dst_pcb, args.unlocked_only, x=x_offset, y=y_offset)
         save_pcb(dst_pcb, not args.no_backup, args.backup_name)
     except ErgogenHelperException as e:
         print(f'ERROR: {e}')
@@ -187,6 +191,18 @@ def main():
     copy_traces_parser.add_argument(
         'dst_pcb_path',
         help='The destination PCB file path.'
+    )
+    copy_traces_parser.add_argument(
+        '-x',
+        help='The horizontal or x-offset applied to source PCB.',
+        metavar='FLOAT',
+        default=0.0
+    )
+    copy_traces_parser.add_argument(
+        '-y',
+        help='The vertical or y-offset applied to source PCB.',
+        metavar='FLOAT',
+        default=0.0
     )
     copy_traces_parser.add_argument(
         '-u', '--unlocked-only',
